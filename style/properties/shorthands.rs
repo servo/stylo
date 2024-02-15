@@ -576,7 +576,7 @@ pub mod vertical_align {
             parsed += 1;
 
             try_parse_one!(input, baseline_source, BaselineSource::parse_non_auto);
-            try_parse_one!(input, alignment_baseline, AlignmentBaseline::parse);
+            try_parse_one!(context, input, alignment_baseline, AlignmentBaseline::parse);
             try_parse_one!(context, input, baseline_shift, BaselineShift::parse);
 
             parsed -= 1;
@@ -1154,7 +1154,6 @@ pub mod gap {
     }
 }
 
-#[cfg(feature = "gecko")]
 pub mod marker {
     pub use crate::properties::generated::shorthands::marker::*;
 
@@ -2873,12 +2872,12 @@ pub mod font_synthesis {
             if self.font_synthesis_weight == &FontSynthesis::Auto {
                 writer.raw_item("weight")?;
             }
-            if self.font_synthesis_style != &FontSynthesisStyle::None {
-                if self.font_synthesis_style == &FontSynthesisStyle::Auto {
-                    writer.raw_item("style")?;
-                } else {
+            if let Some(style) = self.font_synthesis_style_if_non_initial() {
+                if style != &FontSynthesisStyle::None {
                     writer.raw_item("oblique-only")?;
                 }
+            } else {
+                writer.raw_item("style")?;
             }
             if self.font_synthesis_small_caps == &FontSynthesis::Auto {
                 writer.raw_item("small-caps")?;

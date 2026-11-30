@@ -990,12 +990,7 @@ impl NoCalcLength {
         reference_font_size: computed::Length,
     ) -> computed::Length {
         debug_assert_eq!(self.unit, LengthUnit::ServoCharacterWidth);
-        let cols = self.value as i32 as CSSFloat;
-        // This applies the *converting a character width to pixels* algorithm
-        // as specified in HTML5 § 14.5.4.
-        let average_advance = reference_font_size * 0.5;
-        let max_advance = reference_font_size;
-        (average_advance * (cols - 1.0) + max_advance).finite()
+        compute_unitless_value_as_servo_character_width(self.value, reference_font_size)
     }
 
     /// Computes a length with a given font-relative base size.
@@ -1029,6 +1024,19 @@ impl NoCalcLength {
                 .computed_size(),
         )
     }
+}
+
+/// Interprets a unitless value as a ServoCharacterWidth length, and computes it
+/// against a reference font size.
+pub fn compute_unitless_value_as_servo_character_width(
+    value: CSSFloat,
+    reference_font_size: computed::Length,
+) -> computed::Length {
+    // This applies the *converting a character width to pixels* algorithm
+    // as specified in HTML5 § 14.5.4.
+    let average_advance = reference_font_size * 0.5;
+    let max_advance = reference_font_size;
+    (average_advance * (value - 1.0) + max_advance).finite()
 }
 
 impl ToComputedValue for NoCalcLength {

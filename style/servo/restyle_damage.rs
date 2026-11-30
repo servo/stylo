@@ -74,12 +74,6 @@ impl ServoRestyleDamage {
         let mut damage = compute_damage(old, new);
         if damage.contains(ServoRestyleDamage::RELAYOUT) {
             damage |= E::compute_layout_damage(old, new);
-        } else if needed_fragmentation_info_for_correct_break_rendering(old) != needed_fragmentation_info_for_correct_break_rendering(new) {
-            // TODO: Checking here whether the element is an inline element or within a
-            //       fragmentation context (multicol ancestor or paged media) might allow us to
-            //       avoid some more layout work. Although this heuristic should generally stay
-            //       relatively constant for elements, so it might not be worth it.
-            damage |= ServoRestyleDamage::RELAYOUT;
         }
 
         let mut any_style_changed = !damage.is_empty();
@@ -169,6 +163,11 @@ fn augmented_restyle_damage_rebuild_box(old: &ComputedValues, new: &ComputedValu
         || old_box.original_display != new_box.original_display
         || old_box.has_transform_or_perspective() != new_box.has_transform_or_perspective()
         || old.get_effects().filter.0.is_empty() != new.get_effects().filter.0.is_empty()
+        // TODO: Checking here whether the element is an inline element or within a fragmentation
+        //       context (multicol ancestor or paged media) might allow us to avoid some more layout
+        //       work. Although this heuristic should generally stay relatively constant for
+        //       elements, so it might not be worth it.
+        ||  needed_fragmentation_info_for_correct_break_rendering(old) != needed_fragmentation_info_for_correct_break_rendering(new)
 }
 
 fn augmented_restyle_damage_rebuild_stacking_context(

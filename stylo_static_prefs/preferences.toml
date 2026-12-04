@@ -42,6 +42,7 @@
 "layout.css.grid-template-subgrid-value.enabled" = false
 "layout.css.has-selector.enabled" = false
 "layout.css.hyphens.enabled" = false
+"layout.css.ident-function.enabled" = true
 "layout.css.initial-letter.enabled" = false
 "layout.css.light-dark.images.enabled" = false
 "layout.css.line-clamp.enabled" = false

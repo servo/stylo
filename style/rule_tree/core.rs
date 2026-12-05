@@ -465,7 +465,7 @@ impl StrongRuleNode {
     }
 
     /// This can only be called when no other threads is accessing this tree.
-    fn gc(&self) {
+    pub fn gc(&self) {
         debug_assert!(self.is_root(), "Should only GC from the root");
         if self.p.next_free.load(Ordering::Relaxed).is_null() {
             // The rule tree is gone, there's no free list to GC.

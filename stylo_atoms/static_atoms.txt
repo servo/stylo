@@ -50,6 +50,7 @@ compositionend
 compositionstart
 compositionupdate
 controllerchange
+cookiechange
 cuechange
 cursive
 dark

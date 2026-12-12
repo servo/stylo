@@ -49,3 +49,38 @@ impl ToCssWithGuard for NestedDeclarationsRule {
         self.block.read_with(guard).to_css(dest)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::properties::{Importance, PropertyDeclaration};
+    use crate::stylesheets::CssRule;
+    use crate::values::specified::Color;
+
+    #[test]
+    fn deep_clone_preserves_independent_declarations() {
+        let source_lock = SharedRwLock::new();
+        let block = Arc::new(source_lock.wrap(PropertyDeclarationBlock::with_one(
+            PropertyDeclaration::BackgroundColor(Color::CurrentColor),
+            Importance::Normal,
+        )));
+        let rule =
+            CssRule::NestedDeclarations(Arc::new(source_lock.wrap(NestedDeclarationsRule {
+                block: block.clone(),
+                source_location: SourceLocation { line: 0, column: 1 },
+            })));
+
+        let other_lock = SharedRwLock::new();
+        for target_lock in [&other_lock, &source_lock] {
+            let cloned_rule = rule.deep_clone_with_lock(target_lock, &source_lock.read());
+            let CssRule::NestedDeclarations(cloned_rule) = cloned_rule else {
+                panic!("expected a nested declarations rule");
+            };
+            let cloned_block = cloned_rule.read_with(&target_lock.read()).block.clone();
+
+            assert_eq!(cloned_block.read_with(&target_lock.read()).len(), 1);
+            cloned_block.write_with(&mut target_lock.write()).clear();
+            assert_eq!(block.read_with(&source_lock.read()).len(), 1);
+        }
+    }
+}

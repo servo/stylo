@@ -398,6 +398,7 @@ pub enum NonTSPseudoClass {
     MozMeterOptimum,
     MozMeterSubOptimum,
     MozMeterSubSubOptimum,
+    MozTableBorderNonzero,
     MozTopmostModal,
     Open,
     Optional,
@@ -407,7 +408,6 @@ pub enum NonTSPseudoClass {
     ReadOnly,
     ReadWrite,
     Required,
-    ServoNonZeroBorder,
     Target,
     UserInvalid,
     UserValid,
@@ -474,6 +474,7 @@ impl ToCss for NonTSPseudoClass {
             Self::MozMeterOptimum => ":-moz-meter-optimum",
             Self::MozMeterSubOptimum => ":-moz-meter-sub-optimum",
             Self::MozMeterSubSubOptimum => ":-moz-meter-sub-sub-optimum",
+            Self::MozTableBorderNonzero => ":-moz-table-border-nonzero",
             Self::MozTopmostModal => ":-moz-topmost-modal",
             Self::Open => ":open",
             Self::Optional => ":optional",
@@ -483,7 +484,6 @@ impl ToCss for NonTSPseudoClass {
             Self::ReadOnly => ":read-only",
             Self::ReadWrite => ":read-write",
             Self::Required => ":required",
-            Self::ServoNonZeroBorder => ":-servo-nonzero-border",
             Self::Target => ":target",
             Self::UserInvalid => ":user-invalid",
             Self::UserValid => ":user-valid",
@@ -535,7 +535,7 @@ impl NonTSPseudoClass {
             Self::UserValid => ElementState::USER_VALID,
             Self::Valid => ElementState::VALID,
             Self::Visited => ElementState::VISITED,
-            Self::CustomState(_) | Self::Lang(_) | Self::ServoNonZeroBorder => {
+            Self::CustomState(_) | Self::Lang(_) | Self::MozTableBorderNonzero => {
                 ElementState::empty()
             },
         }
@@ -665,6 +665,14 @@ impl<'a, 'i> ::selectors::Parser<'i> for SelectorParser<'a> {
             "-moz-meter-optimum" => NonTSPseudoClass::MozMeterOptimum,
             "-moz-meter-sub-optimum" => NonTSPseudoClass::MozMeterSubOptimum,
             "-moz-meter-sub-sub-optimum" => NonTSPseudoClass::MozMeterSubSubOptimum,
+            "-moz-table-border-nonzero" => {
+                if !self.in_user_agent_stylesheet() {
+                    return Err(ParseError::custom(
+                        SelectorParseErrorKind::UnexpectedIdent
+                    ))
+                }
+                NonTSPseudoClass::MozTableBorderNonzero
+            },
             "-moz-topmost-modal" => {
                 if !self.in_user_agent_stylesheet() {
                     return Err(ParseError::custom(
@@ -672,14 +680,6 @@ impl<'a, 'i> ::selectors::Parser<'i> for SelectorParser<'a> {
                     ))
                 }
                 NonTSPseudoClass::MozTopmostModal
-            },
-            "-servo-nonzero-border" => {
-                if !self.in_user_agent_stylesheet() {
-                    return Err(ParseError::custom(
-                        SelectorParseErrorKind::UnexpectedIdent
-                    ))
-                }
-                NonTSPseudoClass::ServoNonZeroBorder
             },
             _ => return Err(ParseError::custom(SelectorParseErrorKind::UnexpectedIdent)),
         };
@@ -842,6 +842,28 @@ impl DerefMut for SnapshotMap {
     }
 }
 
+bitflags! {
+    /// Additional boolean flags for a [`ServoElementSnapshot`].
+    #[derive(Debug, Default)]
+    pub struct SnapshotFlags: u8 {
+        /// Whether the class attribute changed or not.
+        const CLASS_CHANGED = 1 << 0;
+        /// Whether the id attribute changed or not.
+        const ID_CHANGED = 1 << 1;
+        /// Whether other attributes other than id or class changed or not.
+        const OTHER_ATTRIBUTES_CHANGED = 1 << 2;
+        /// Whether this snapshot has stored state for pseudo-classes
+        /// that depend on things other than `ElementState`.
+        const HAS_OTHER_PSEUDO_CLASS_STATE = 1 << 3;
+        /// Whether this snapshot represents an HTML `<table>` element
+        /// with a `border` attribute with a value different than zero.
+        /// This is used for the `:-moz-table-border-nonzero` pseudo-class.
+        const IS_TABLE_BORDER_NONZERO = 1 << 4;
+    }
+}
+
+malloc_size_of::malloc_size_of_is_0!(SnapshotFlags);
+
 /// Servo's version of an element snapshot.
 #[derive(Debug, Default, MallocSizeOf)]
 pub struct ServoElementSnapshot {
@@ -851,12 +873,8 @@ pub struct ServoElementSnapshot {
     pub attrs: Option<Vec<(AttrIdentifier, AttrValue)>>,
     /// The set of changed attributes and its values.
     pub changed_attrs: Vec<LocalName>,
-    /// Whether the class attribute changed or not.
-    pub class_changed: bool,
-    /// Whether the id attribute changed or not.
-    pub id_changed: bool,
-    /// Whether other attributes other than id or class changed or not.
-    pub other_attributes_changed: bool,
+    /// Additional boolean flags, in a bitflags.
+    pub flags: SnapshotFlags,
 }
 
 impl ServoElementSnapshot {
@@ -867,17 +885,17 @@ impl ServoElementSnapshot {
 
     /// Returns whether the id attribute changed or not.
     pub fn id_changed(&self) -> bool {
-        self.id_changed
+        self.flags.contains(SnapshotFlags::ID_CHANGED)
     }
 
     /// Returns whether the class attribute changed or not.
     pub fn class_changed(&self) -> bool {
-        self.class_changed
+        self.flags.contains(SnapshotFlags::CLASS_CHANGED)
     }
 
     /// Returns whether other attributes other than id or class changed or not.
     pub fn other_attr_changed(&self) -> bool {
-        self.other_attributes_changed
+        self.flags.contains(SnapshotFlags::OTHER_ATTRIBUTES_CHANGED)
     }
 
     fn get_attr(&self, namespace: &Namespace, name: &LocalName) -> Option<&AttrValue> {
@@ -981,6 +999,16 @@ impl ElementSnapshot for ServoElementSnapshot {
     where
         F: FnMut(&AtomIdent),
     {
+    }
+
+    #[inline]
+    fn has_other_pseudo_class_state(&self) -> bool {
+        self.flags.contains(SnapshotFlags::HAS_OTHER_PSEUDO_CLASS_STATE)
+    }
+
+    #[inline]
+    fn is_table_border_nonzero(&self) -> bool {
+        self.flags.contains(SnapshotFlags::IS_TABLE_BORDER_NONZERO)
     }
 }
 

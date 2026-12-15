@@ -222,8 +222,7 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
             return;
         }
 
-        if element
-            .is_some_and(|element| self.style.pseudo.is_none() && element.is_mathml_element())
+        if element.is_some_and(|element| self.style.pseudo.is_none() && element.is_mathml_element())
         {
             return;
         }

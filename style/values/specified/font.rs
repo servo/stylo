@@ -515,10 +515,14 @@ pub enum FontSizeKeyword {
     XXXLarge,
     /// Indicate whether to apply font-size: math is specified so that extra
     /// scaling due to math-depth changes is applied during the cascade.
-    #[cfg(feature = "gecko")]
+    #[parse(condition = "math_properties_enabled")]
     Math,
     #[css(skip)]
     None,
+}
+
+fn math_properties_enabled(_: &ParserContext) -> bool {
+    crate::pref!("layout.css.math-properties.enabled", gecko = true)
 }
 
 impl FontSizeKeyword {
@@ -526,18 +530,6 @@ impl FontSizeKeyword {
     #[inline]
     pub fn html_size(self) -> u8 {
         self as u8
-    }
-
-    /// Returns true if the font size is the math keyword
-    #[cfg(feature = "gecko")]
-    pub fn is_math(self) -> bool {
-        matches!(self, Self::Math)
-    }
-
-    /// Returns true if the font size is the math keyword
-    #[cfg(feature = "servo")]
-    pub fn is_math(self) -> bool {
-        false
     }
 }
 
@@ -940,23 +932,20 @@ impl FontSize {
                     let calc = calc.to_computed_value_zoomed(context, base_size, line_height_base);
                     calc.resolve(base_size.resolve(context).computed_size())
                 },
+                FontSize::Keyword(i) if i.kw == FontSizeKeyword::Math => {
+                    // Scaling is done in recompute_math_font_size_if_needed().
+                    info = compose_keyword(1.);
+                    info.kw = FontSizeKeyword::Math;
+                    NoCalcLength::from_em(1.).to_computed_value_with_base_size(
+                        context,
+                        base_size,
+                        line_height_base,
+                    )
+                },
                 FontSize::Keyword(i) => {
-                    if i.kw.is_math() {
-                        // Scaling is done in recompute_math_font_size_if_needed().
-                        info = compose_keyword(1.);
-                        // i.kw will always be FontSizeKeyword::Math here. But writing it this
-                        // allows this code to compile for servo where the Math variant is cfg'd out.
-                        info.kw = i.kw;
-                        NoCalcLength::from_em(1.).to_computed_value_with_base_size(
-                            context,
-                            base_size,
-                            line_height_base,
-                        )
-                    } else {
-                        // As a specified keyword, this is keyword derived
-                        info = i;
-                        i.to_computed_value(context).clamp_to_non_negative()
-                    }
+                    // As a specified keyword, this is keyword derived
+                    info = i;
+                    i.to_computed_value(context).clamp_to_non_negative()
                 },
                 FontSize::Smaller => {
                     info = compose_keyword(1. / LARGER_FONT_SIZE_RATIO);
@@ -1073,7 +1062,7 @@ impl FontSize {
             return Ok(FontSize::Length(lp));
         }
 
-        if let Ok(kw) = input.try_parse(|i| FontSizeKeyword::parse(i)) {
+        if let Ok(kw) = input.try_parse(|i| FontSizeKeyword::parse(context, i)) {
             return Ok(FontSize::Keyword(KeywordInfo::new(kw)));
         }
 

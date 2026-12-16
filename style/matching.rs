@@ -492,8 +492,8 @@ trait PrivateMatchMethods: TElement {
 
         let style_changed = self.process_animations_for_style(
             context,
-            &mut old_styles.primary,
-            new_resolved_styles.primary_style_mut(),
+            &old_styles.primary,
+            new_resolved_styles.primary_style(),
             /* pseudo_element = */ None,
         );
 
@@ -582,7 +582,7 @@ trait PrivateMatchMethods: TElement {
             context,
             &old_style,
             &style,
-            Some(pseudo_element.clone()),
+            Some((pseudo_element, &new_resolved_styles.primary)),
         );
 
         if !self.may_have_animations() {
@@ -645,11 +645,12 @@ trait PrivateMatchMethods: TElement {
         context: &mut StyleContext<Self>,
         old_values: &Option<Arc<ComputedValues>>,
         new_values: &Arc<ComputedValues>,
-        pseudo_element: Option<PseudoElement>,
+        pseudo: Option<(PseudoElement, &crate::style_resolver::PrimaryStyle)>,
     ) -> bool {
         use crate::animation::{AnimationSetKey, AnimationState};
         use crate::properties::longhands::animation_fill_mode::computed_value::single_value::T as AnimationFillMode;
 
+        let pseudo_element = pseudo.map(|(pseudo, _)| pseudo);
         // We need to call this before accessing the `ElementAnimationSet` from the
         // map because this call will do a RwLock::read().
         let needs_animations_update = self.needs_animations_update(
@@ -659,9 +660,29 @@ trait PrivateMatchMethods: TElement {
             pseudo_element,
         );
 
+        // @starting-style supplies the before-change style for transitions only.
+        // CSS animations must still see the actual previous style.
+        let starting_style = if new_values.get_ui().specifies_transitions()
+            && !new_values.get_display().is_none()
+            && old_values
+                .as_ref()
+                .is_none_or(|old| old.get_display().is_none())
+        {
+            StyleResolverForElement::new(
+                *self,
+                context,
+                RuleInclusion::All,
+                PseudoElementResolution::IfApplicable,
+            )
+            .resolve_starting_style_for_transition(new_values, pseudo)
+            .map(|style| style.0)
+        } else {
+            None
+        };
+        let before_change_style = starting_style.as_ref().or(old_values.as_ref());
         let might_need_transitions_update = self.might_need_transitions_update(
             context,
-            old_values.as_deref(),
+            before_change_style.map(|style| &**style),
             new_values,
             pseudo_element,
         );
@@ -707,7 +728,7 @@ trait PrivateMatchMethods: TElement {
         animation_set.update_transitions_for_new_style(
             might_need_transitions_update,
             &shared_context,
-            old_values.as_ref(),
+            before_change_style,
             after_change_style.as_ref().unwrap_or(new_values),
         );
 

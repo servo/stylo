@@ -621,16 +621,30 @@ where
         &mut self,
         primary_style: &Arc<ComputedValues>,
     ) -> Option<ResolvedStyle> {
-        if !RuleTree::has_starting_style(primary_style.rules()) {
+        self.resolve_starting_style_for_transition(primary_style, None)
+    }
+
+    pub(crate) fn resolve_starting_style_for_transition(
+        &mut self,
+        style: &Arc<ComputedValues>,
+        pseudo: Option<(PseudoElement, &PrimaryStyle)>,
+    ) -> Option<ResolvedStyle> {
+        if !RuleTree::has_starting_style(style.rules()) {
             return None;
         }
         let inputs = CascadeInputs {
-            rules: Some(primary_style.rules().clone()),
-            visited_rules: primary_style.visited_rules().cloned(),
-            flags: primary_style.flags.for_cascade_inputs(),
+            rules: Some(style.rules().clone()),
+            visited_rules: style.visited_rules().cloned(),
+            flags: style.flags.for_cascade_inputs(),
             included_cascade_flags: RuleCascadeFlags::STARTING_STYLE,
         };
-        Some(self.cascade_style_and_visited_with_default_parents(inputs))
+        Some(match pseudo {
+            Some((pseudo, primary)) => self
+                .cascade_style_and_visited_for_pseudo_with_default_parents(
+                    inputs, &pseudo, primary,
+                ),
+            None => self.cascade_style_and_visited_with_default_parents(inputs),
+        })
     }
 
     /// Cascades the given (old) rules inheriting from the before-change style of the parent, or its

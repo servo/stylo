@@ -721,11 +721,11 @@ trait PrivateMatchMethods: TElement {
         // forwards, since their end values keep applying to the element
         // (animation-fill-mode: forwards / both). Otherwise they can be dropped.
         animation_set.animations.retain(|animation| {
-            animation.state != AnimationState::Finished ||
-            matches!(
-                animation.fill_mode,
-                AnimationFillMode::Forwards | AnimationFillMode::Both
-            )
+            animation.state != AnimationState::Finished
+                || matches!(
+                    animation.fill_mode,
+                    AnimationFillMode::Forwards | AnimationFillMode::Both
+                )
         });
 
         // If the ElementAnimationSet is empty, and don't store it in order to

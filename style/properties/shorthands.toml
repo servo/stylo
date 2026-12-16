@@ -476,9 +476,9 @@ spec = "https://drafts.csswg.org/css-multicol/#propdef-columns"
 servo_pref = "layout.css.columns.enabled"
 
 [column-rule]
-engine = "gecko"
 sub_properties = ["column-rule-width", "column-rule-style", "column-rule-color"]
 spec = "https://drafts.csswg.org/css-multicol/#propdef-column-rule"
+servo_pref = "layout.css.column-rule.enabled"
 derive_serialize = true
 
 [text-decoration]

@@ -591,27 +591,30 @@ affects = "layout"
 type = "Color"
 initial = "computed_value::T::currentcolor()"
 struct = "column"
-engine = "gecko"
+servo_pref = "layout.css.column-rule.enabled"
 ignored_when_colors_disabled = true
 spec = "https://drafts.csswg.org/css-multicol/#propdef-column-rule-color"
+servo_restyle_damage = "repaint"
 affects = "paint"
 
 [column-rule-style]
 type = "BorderStyle"
 initial = "computed::BorderStyle::None"
 struct = "column"
-engine = "gecko"
+servo_pref = "layout.css.column-rule.enabled"
 animation_type = "discrete"
 spec = "https://drafts.csswg.org/css-multicol/#propdef-column-rule-style"
+servo_restyle_damage = "repaint"
 affects = "paint"
 
 [column-rule-width]
 type = "BorderSideWidth"
 initial = "computed::BorderSideWidth::medium()"
 struct = "column"
-engine = "gecko"
+servo_pref = "layout.css.column-rule.enabled"
 initial_specified_value = "specified::BorderSideWidth::medium()"
 spec = "https://drafts.csswg.org/css-multicol/#propdef-column-rule-width"
+servo_restyle_damage = "repaint"
 affects = "layout"
 
 [column-width]

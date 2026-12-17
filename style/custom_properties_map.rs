@@ -73,10 +73,12 @@ impl<'a> Iterator for Iter<'a> {
                 },
             };
             // If the property is overridden by a descendant we've already visited it.
-            for descendant in &self.descendants {
-                if descendant.own_properties.contains_key(name) {
-                    continue;
-                }
+            if self
+                .descendants
+                .iter()
+                .any(|descendant| descendant.own_properties.contains_key(name))
+            {
+                continue;
             }
             return Some((name, value));
         }
@@ -244,5 +246,49 @@ impl CustomPropertiesMap {
     /// Return iterator to go through all properties.
     pub fn iter(&self) -> Iter<'_> {
         self.0.iter()
+    }
+}
+
+#[cfg(all(test, feature = "servo"))]
+mod tests {
+    use super::*;
+    use crate::properties_and_values::value::{ComputedValueComponent, ValueInner};
+    use crate::stylesheets::UrlExtraData;
+    use std::collections::HashSet;
+
+    fn int_val(n: i32) -> ComputedRegisteredValue {
+        ComputedRegisteredValue::new(
+            ValueInner::Component(ComputedValueComponent::Integer(n)),
+            UrlExtraData::from(url::Url::parse("about:blank").unwrap()),
+        )
+    }
+
+    #[test]
+    fn iter_skips_overridden_ancestor_properties() {
+        let mut parent = CustomPropertiesMap::default();
+        for i in 0..9 {
+            parent.insert(&Name::from(format!("p{i}")), int_val(i));
+        }
+
+        let mut child = parent.clone();
+        child.insert(&Name::from("p0"), int_val(100));
+
+        assert_eq!(child.len(), 9);
+        let entries: Vec<_> = child.iter().collect();
+        assert_eq!(entries.len(), 9);
+        assert_eq!(
+            entries
+                .iter()
+                .find(|(n, _)| **n == Name::from("p0"))
+                .unwrap()
+                .1,
+            &Some(int_val(100))
+        );
+
+        let indexed_names: HashSet<_> = (0..child.len())
+            .map(|i| child.get_index(i).unwrap().0.clone())
+            .collect();
+        assert_eq!(indexed_names.len(), 9);
+        assert!(indexed_names.contains(&Name::from("p8")));
     }
 }

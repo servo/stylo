@@ -208,6 +208,7 @@ tspan
 uncapturederror
 unhandledrejection
 unload
+updatefound
 url
 use
 video

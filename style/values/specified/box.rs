@@ -713,7 +713,7 @@ impl SpecifiedValueInfo for Display {
             "-webkit-inline-box",
         ]);
         if is_display_math_enabled() {
-            f(&["math", "block math"]);
+            f(&["inline math", "block math", "math"]);
         }
     }
 }

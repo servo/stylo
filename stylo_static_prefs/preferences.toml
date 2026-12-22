@@ -16,8 +16,10 @@
 "layout.css.color-mix-multi-color.enabled" = true
 "layout.css.column-rule.enabled" = false
 "layout.css.columns.enabled" = false
+"layout.css.contain-intrinsic-size.enabled" = false
 "layout.css.contain.enabled" = false
 "layout.css.container-queries.enabled" = false
+"layout.css.content-visibility.enabled" = false
 "layout.css.content.alt-text.enabled" = false
 "layout.css.corner-shape.enabled" = false
 "layout.css.counters.enabled" = false

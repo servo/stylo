@@ -48,11 +48,13 @@
 "layout.css.has-selector.enabled" = false
 "layout.css.hyphens.enabled" = false
 "layout.css.ident-function.enabled" = true
+"layout.css.image-orientation.enabled" = false
 "layout.css.inherit-function.enabled" = false
 "layout.css.initial-letter.enabled" = false
 "layout.css.light-dark.images.enabled" = false
 "layout.css.line-clamp.enabled" = false
 "layout.css.margin-rules.enabled" = false
+"layout.css.margin-trim.enabled" = false
 "layout.css.marker.restricted" = true
 "layout.css.masking.enabled" = false
 "layout.css.math-properties.enabled" = false
@@ -67,11 +69,14 @@
 "layout.css.quotes.match-parent.enabled" = false
 "layout.css.random.enabled" = true
 "layout.css.random-item.enabled" = false
+"layout.css.resize.enabled" = false
 "layout.css.revert-rule.enabled" = true
 "layout.css.ruby.enabled" = false
+"layout.css.scroll-anchoring.enabled" = false
 "layout.css.scroll-behavior.enabled" = false
 "layout.css.scroll-driven-animations.enabled" = false
 "layout.css.scroll-state.enabled" = false
+"layout.css.scrollbar-gutter.enabled" = false
 "layout.css.scrollbar-styling.enabled" = false
 "layout.css.shape-outside.enabled" = false
 "layout.css.starting-style-at-rules.enabled" = false
@@ -88,6 +93,7 @@
 "layout.css.text-combine-upright.enabled" = false
 "layout.css.text-decoration-inset-percentage.enabled" = false
 "layout.css.text-decoration-inset.enabled" = false
+"layout.css.text-decoration-skip-ink.enabled" = false
 "layout.css.text-emphasis.enabled" = false
 "layout.css.text-indent-keywords.enabled" = false
 "layout.css.text-overflow.enabled" = false

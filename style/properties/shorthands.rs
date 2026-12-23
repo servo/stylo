@@ -2870,12 +2870,10 @@ pub mod font_synthesis {
             if self.font_synthesis_weight == &FontSynthesis::Auto {
                 writer.raw_item("weight")?;
             }
-            if let Some(style) = self.font_synthesis_style_if_non_initial() {
-                if style != &FontSynthesisStyle::None {
-                    writer.raw_item("oblique-only")?;
-                }
-            } else {
-                writer.raw_item("style")?;
+            match self.font_synthesis_style {
+                FontSynthesisStyle::Auto => writer.raw_item("style")?,
+                FontSynthesisStyle::ObliqueOnly => writer.raw_item("oblique-only")?,
+                FontSynthesisStyle::None => {},
             }
             if self.font_synthesis_small_caps == &FontSynthesis::Auto {
                 writer.raw_item("small-caps")?;

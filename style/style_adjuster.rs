@@ -23,7 +23,7 @@ use crate::values::computed::position::{
     PositionTryFallbacksTryTactic, PositionTryFallbacksTryTacticKeyword, TryTacticAdjustment,
 };
 use crate::values::specified::align::AlignFlags;
-use crate::values::specified::box_::DisplayInside;
+use crate::values::specified::box_::{DisplayInside, DisplayOutside};
 
 /// A struct that implements all the adjustment methods.
 ///
@@ -213,6 +213,9 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
 
     /// Implement the `display` value adjustments from MathML Core.
     /// <https://w3c.github.io/mathml-core/#new-display-math-value>
+    ///
+    /// TODO: Implement the remaining adjustments once the spec becomes clear.
+    /// <https://github.com/w3c/mathml-core/issues/350>
     fn adjust_for_mathml_display<E>(&mut self, element: Option<E>)
     where
         E: TElement,
@@ -221,15 +224,19 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
         if display.inside() != DisplayInside::Math {
             return;
         }
-
         if element.is_some_and(|element| self.style.pseudo.is_none() && element.is_mathml_element())
         {
             return;
         }
-
+        let outside = display.outside();
+        debug_assert!(matches!(
+            outside,
+            DisplayOutside::Block | DisplayOutside::Inline
+        ));
+        debug_assert!(!display.is_list_item());
         self.style
             .mutate_box()
-            .set_display(display.with_inside(DisplayInside::Flow));
+            .set_display(Display::from3(outside, DisplayInside::Flow, false));
     }
 
     /// Apply the blockification rules based on the table in CSS 2.2 section 9.7.

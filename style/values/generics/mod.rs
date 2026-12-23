@@ -26,6 +26,8 @@ pub mod font;
 pub mod grid;
 pub mod image;
 pub mod length;
+#[cfg(feature = "servo")]
+pub mod math;
 pub mod motion;
 pub mod page;
 pub mod position;

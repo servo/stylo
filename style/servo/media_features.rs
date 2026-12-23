@@ -7,12 +7,11 @@
 use crate::derives::*;
 use crate::queries::feature::{AllowsRanges, Evaluator, FeatureFlags, QueryFeatureDescription};
 use crate::queries::values::{
-    Orientation, PrefersColorScheme, PrefersContrast, PrefersReducedMotion,
-    PrefersReducedTransparency,
+    Orientation, OverflowBlock, OverflowInline, PrefersColorScheme, PrefersContrast,
+    PrefersReducedMotion, PrefersReducedTransparency, eval_overflow_block, eval_overflow_inline,
 };
 use crate::values::computed::{CSSPixelLength, Context, Ratio, Resolution};
 use std::fmt::Debug;
-use crate::media_queries::MediaType;
 
 /// https://drafts.csswg.org/mediaqueries-4/#width
 fn eval_width(context: &Context) -> CSSPixelLength {
@@ -197,56 +196,6 @@ fn eval_any_hover(context: &Context, query_value: Option<Hover>) -> bool {
 fn eval_aspect_ratio(context: &Context) -> Ratio {
     let size = context.device().au_viewport_size();
     Ratio::new(size.width.0 as f32, size.height.0 as f32)
-}
-
-#[derive(FromPrimitive, Parse, ToCss)]
-enum OverflowBlock {
-    None,
-    Scroll,
-    Paged,
-}
-
-/// https://drafts.csswg.org/mediaqueries-4/#mf-overflow-block
-fn eval_overflow_block(context: &Context, query_value: Option<OverflowBlock>) -> bool {
-    // For the time being, assume that printing (including previews)
-    // is the only time when we paginate, and we are otherwise always
-    // scrolling. This is true at the moment in Firefox, but may need
-    // updating in the future (e.g., ebook readers built with Stylo, a
-    // billboard mode that doesn't support overflow at all).
-    //
-    // If this ever changes, don't forget to change eval_overflow_inline too.
-    let scrolling = context.device().media_type() != MediaType::print();
-    let query_value = match query_value {
-        Some(v) => v,
-        None => return true,
-    };
-
-    match query_value {
-        OverflowBlock::None => false,
-        OverflowBlock::Scroll => scrolling,
-        OverflowBlock::Paged => !scrolling,
-    }
-}
-
-#[derive(FromPrimitive, Parse, ToCss)]
-enum OverflowInline {
-    None,
-    Scroll,
-}
-
-/// https://drafts.csswg.org/mediaqueries-4/#mf-overflow-inline
-fn eval_overflow_inline(context: &Context, query_value: Option<OverflowInline>) -> bool {
-    // See the note in eval_overflow_block.
-    let scrolling = context.device().media_type() != MediaType::print();
-    let query_value = match query_value {
-        Some(v) => v,
-        None => return scrolling,
-    };
-
-    match query_value {
-        OverflowInline::None => !scrolling,
-        OverflowInline::Scroll => scrolling,
-    }
 }
 
 /// A list with all the media features that Servo supports.

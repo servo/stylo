@@ -7,8 +7,8 @@
 use crate::derives::*;
 use crate::queries::feature::{AllowsRanges, Evaluator, FeatureFlags, QueryFeatureDescription};
 use crate::queries::values::{
-    Orientation, PrefersColorScheme, PrefersContrast, PrefersReducedMotion,
-    PrefersReducedTransparency,
+    Orientation, OverflowBlock, OverflowInline, PrefersColorScheme, PrefersContrast,
+    PrefersReducedMotion, PrefersReducedTransparency, eval_overflow_block, eval_overflow_inline,
 };
 use crate::values::computed::{CSSPixelLength, Context, Ratio, Resolution};
 use std::fmt::Debug;
@@ -199,7 +199,7 @@ fn eval_aspect_ratio(context: &Context) -> Ratio {
 }
 
 /// A list with all the media features that Servo supports.
-pub static MEDIA_FEATURES: [QueryFeatureDescription; 19] = [
+pub static MEDIA_FEATURES: [QueryFeatureDescription; 21] = [
     feature!(
         atom!("width"),
         AllowsRanges::Yes,
@@ -315,6 +315,18 @@ pub static MEDIA_FEATURES: [QueryFeatureDescription; 19] = [
             eval_prefers_reduced_transparency,
             PrefersReducedTransparency
         ),
+        FeatureFlags::empty(),
+    ),
+    feature!(
+        atom!("overflow-block"),
+        AllowsRanges::No,
+        keyword_evaluator!(eval_overflow_block, OverflowBlock),
+        FeatureFlags::empty(),
+    ),
+    feature!(
+        atom!("overflow-inline"),
+        AllowsRanges::No,
+        keyword_evaluator!(eval_overflow_inline, OverflowInline),
         FeatureFlags::empty(),
     ),
 ];

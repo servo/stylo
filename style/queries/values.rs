@@ -5,6 +5,8 @@
 //! Common feature values between media and container features.
 
 use crate::derives::*;
+use crate::media_queries::MediaType;
+use crate::values::computed::Context;
 use app_units::Au;
 use euclid::default::Size2D;
 
@@ -84,4 +86,64 @@ pub enum PrefersContrast {
     Custom,
     /// The default value if neither high or low contrast is enabled.
     NoPreference,
+}
+
+/// Values for the overflow-block media feature.
+/// https://drafts.csswg.org/mediaqueries-4/#mf-overflow-block
+#[derive(Clone, Copy, Debug, FromPrimitive, Parse, ToCss)]
+#[repr(u8)]
+#[allow(missing_docs)]
+pub enum OverflowBlock {
+    None,
+    Scroll,
+    Paged,
+}
+
+/// Evaluates the overflow-block media feature.
+/// https://drafts.csswg.org/mediaqueries-4/#mf-overflow-block
+pub fn eval_overflow_block(context: &Context, query_value: Option<OverflowBlock>) -> bool {
+    // For the time being, assume that printing (including previews)
+    // is the only time when we paginate, and we are otherwise always
+    // scrolling. This is true at the moment in Firefox, but may need
+    // updating in the future (e.g., ebook readers built with Stylo, a
+    // billboard mode that doesn't support overflow at all).
+    //
+    // If this ever changes, don't forget to change eval_overflow_inline too.
+    let scrolling = context.device().media_type() != MediaType::print();
+    let query_value = match query_value {
+        Some(v) => v,
+        None => return true,
+    };
+
+    match query_value {
+        OverflowBlock::None => false,
+        OverflowBlock::Scroll => scrolling,
+        OverflowBlock::Paged => !scrolling,
+    }
+}
+
+/// Values for the overflow-inline media feature.
+/// https://drafts.csswg.org/mediaqueries-4/#mf-overflow-inline
+#[derive(Clone, Copy, Debug, FromPrimitive, Parse, ToCss)]
+#[repr(u8)]
+#[allow(missing_docs)]
+pub enum OverflowInline {
+    None,
+    Scroll,
+}
+
+/// Evaluates the overflow-inline media feature.
+/// https://drafts.csswg.org/mediaqueries-4/#mf-overflow-inline
+pub fn eval_overflow_inline(context: &Context, query_value: Option<OverflowInline>) -> bool {
+    // See the note in eval_overflow_block.
+    let scrolling = context.device().media_type() != MediaType::print();
+    let query_value = match query_value {
+        Some(v) => v,
+        None => return scrolling,
+    };
+
+    match query_value {
+        OverflowInline::None => !scrolling,
+        OverflowInline::Scroll => scrolling,
+    }
 }

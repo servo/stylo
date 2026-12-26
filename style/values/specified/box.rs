@@ -195,9 +195,13 @@ impl DisplayInside {
         }
     }
 
-    /// https://drafts.csswg.org/css-display/#inside-model:
-    ///     If <display-outside> is omitted, the element’s outside display type defaults to block
-    ///     — except for ruby, which defaults to inline.
+    /// <https://drafts.csswg.org/css-display/#inner-model>:
+    /// >   If <display-outside> is omitted, the element’s outside display type defaults to block
+    /// >   — except for ruby, which defaults to inline.
+    ///
+    /// <https://w3c.github.io/mathml-core/#new-display-math-value>
+    /// <https://github.com/w3c/mathml-core/issues/353>
+    /// MathML Core introduces the `math` inner display type, which also defaults to inline.
     fn default_display_outside(self) -> DisplayOutside {
         match self {
             DisplayInside::Ruby => DisplayOutside::Inline,
@@ -338,13 +342,15 @@ impl Display {
         Self((outside as u16) << Self::OUTSIDE_SHIFT | inside as u16)
     }
 
-    /// Make a display enum value from <display-outside> and <display-inside> values.
+    /// Make a display enum value from <display-outside> and <display-inside> values,
+    /// and a flag for being a list item.
     #[inline]
-    fn from3(outside: DisplayOutside, inside: DisplayInside, list_item: bool) -> Self {
+    pub(crate) fn from3(outside: DisplayOutside, inside: DisplayInside, list_item: bool) -> Self {
         let v = Self::new(outside, inside);
         if !list_item {
             return v;
         }
+        debug_assert!(inside.is_valid_for_list_item());
         Self(v.0 | Self::LIST_ITEM_MASK)
     }
 
@@ -472,24 +478,6 @@ impl Display {
         }
     }
 
-    /// Returns a display value with the given inner display type.
-    ///
-    /// If the inner display type is unchanged, this returns `self`. Otherwise the
-    /// outer display type is preserved when it is `block` or `inline`, and replaced
-    /// by the default outer display type of `inside` otherwise.
-    pub(crate) fn with_inside(&self, inside: DisplayInside) -> Self {
-        if inside == self.inside() {
-            return *self;
-        }
-
-        let outside = self.outside();
-        let outside = match outside {
-            DisplayOutside::Block | DisplayOutside::Inline => outside,
-            _ => inside.default_display_outside(),
-        };
-        Self::new(outside, inside)
-    }
-
     /// Returns true if the value is `Contents`
     #[inline]
     pub fn is_contents(&self) -> bool {
@@ -613,7 +601,7 @@ impl ToTyped for Display {
         let outside = self.outside();
         let inside = self.inside();
 
-        if outside == DisplayOutside::Block && inside == DisplayInside::Ruby {
+        if outside == DisplayOutside::Block && inside.default_display_outside() != outside {
             return Err(());
         }
 

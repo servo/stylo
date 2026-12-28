@@ -75,6 +75,7 @@
 "layout.css.scroll-anchoring.enabled" = false
 "layout.css.scroll-behavior.enabled" = false
 "layout.css.scroll-driven-animations.enabled" = false
+"layout.css.scroll-padding.enabled" = false
 "layout.css.scroll-state.enabled" = false
 "layout.css.scrollbar-gutter.enabled" = false
 "layout.css.scrollbar-styling.enabled" = false

@@ -1421,6 +1421,11 @@ pub mod style_structs {
                     self.font_width.hash(&mut hasher);
                     self.font_style.hash(&mut hasher);
                     self.font_family.hash(&mut hasher);
+                    for variation in self.font_variation_settings.0.iter() {
+                        variation.tag.hash(&mut hasher);
+                        // Adding 0.0 maps -0.0 to 0.0, so equal values hash equally.
+                        (variation.value + 0.0).to_bits().hash(&mut hasher);
+                    }
                     self.hash = hasher.finish()
                 }
                 /// Create a new Font with the initial values of all members.

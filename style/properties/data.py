@@ -521,6 +521,8 @@ class Longhand(Property):
             "LineWidth",
             "MaxSize",
             "Margin",
+            "MathLength",
+            "MathLineThickness",
             "NonNegativeLength",
             "NonNegativeLengthOrAuto",
             "NonNegativeLengthOrNumber",
@@ -566,6 +568,8 @@ class Longhand(Property):
                 "FontVariantEmoji",
                 "MathVariant",
                 "MathStyle",
+                "MathForm",
+                "MathBoolean",
                 "Blend",
                 "BoxPack",
                 "BoxOrient",
@@ -893,6 +897,7 @@ class PropertiesData(object):
             StyleStruct("InheritedUI", inherited=True, gecko_name="UI"),
             StyleStruct("List", inherited=True),
             StyleStruct("Margin", inherited=False),
+            *([StyleStruct("Math", inherited=False)] if engine == "servo" else []),
             StyleStruct("Outline", inherited=False),
             StyleStruct("Padding", inherited=False),
             StyleStruct("Page", inherited=False),
@@ -908,6 +913,8 @@ class PropertiesData(object):
             open(os.path.join(os.path.dirname(__file__), "longhands.toml")).read()
         )
         for name, args in longhands_toml.items():
+            if args.get("engine", engine) != engine:
+                continue
             style_struct = self.style_struct_by_name_lower(args["struct"])
             del args["struct"]
 

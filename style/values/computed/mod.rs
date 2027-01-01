@@ -101,6 +101,8 @@ pub use self::length::{Length, LengthOrNumber, LengthPercentage, NonNegativeLeng
 pub use self::length::{LengthOrAuto, LengthPercentageOrAuto, Margin, MaxSize, Size};
 pub use self::length::{NonNegativeLengthPercentage, NonNegativeLengthPercentageOrAuto};
 pub use self::list::{ListStylePosition, ListStyleType, Quotes};
+#[cfg(feature = "servo")]
+pub use self::math::{MathLength, MathLineThickness};
 pub use self::motion::{OffsetPath, OffsetPosition, OffsetRotate};
 pub use self::outline::OutlineStyle;
 pub use self::page::{PageName, PageOrientation, PageSize, PageSizeOrientation, PaperSize};
@@ -148,6 +150,8 @@ pub use self::ui::{
 pub use super::specified::TextTransform;
 pub use super::specified::ViewportVariant;
 pub use super::specified::{BorderStyle, TextDecorationLine};
+#[cfg(feature = "servo")]
+pub use super::specified::{MathBoolean, MathForm};
 pub use app_units::Au;
 
 pub mod align;
@@ -171,6 +175,8 @@ pub mod image;
 pub mod length;
 pub mod length_percentage;
 pub mod list;
+#[cfg(feature = "servo")]
+pub mod math;
 pub mod motion;
 pub mod outline;
 pub mod page;
